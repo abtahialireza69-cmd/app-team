@@ -4,24 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="تیم زهرا" />
   <title>تیم زهرا</title>
 
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="assets/icons/app-icon.svg" />
-  <link rel="apple-touch-icon" href="assets/icons/app-icon.svg" />
-
-  <link rel="stylesheet" href="assets/css/fonts.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/app.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- صفحه اول: ورود -->
+    <!-- صفحه ورود -->
     <section id="view-entry" class="view active" aria-label="صفحه ورود">
       <div class="entry-wrapper">
-        <button class="entry-btn" data-target="view-dashboard" type="button">
+        <button class="entry-btn" id="enter-team-btn" type="button">
           <span class="entry-btn-badge">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
@@ -41,136 +36,55 @@
       </div>
     </section>
 
-    <!-- صفحه داشبورد: چهار دکمه اصلی -->
-    <section id="view-dashboard" class="view" aria-label="داشبورد تیم زهرا">
+    <!-- صفحه اصلی تیم زهرا (۳ دکمه بالا + ساختار درختی لول ۱ و لول ۲ در رأس زهرا) -->
+    <section id="view-team" class="view" aria-label="تیم زهرا">
       <header class="app-bar">
-        <button class="icon-back-btn" data-target="view-entry" type="button" aria-label="بازگشت">
+        <button class="icon-back-btn" id="back-to-entry-btn" type="button" aria-label="بازگشت">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18l6-6-6-6"></path>
           </svg>
         </button>
-        <h1 class="app-bar-title">تیم زهرا</h1>
+        <h1 class="app-bar-title">تیم زهرا <span id="members-count-badge" class="count-pill">۰</span></h1>
         <div class="app-bar-spacer"></div>
-      </header>
-
-      <main class="view-body dashboard-body">
-        <div class="dashboard-grid">
-          <button class="tile-btn" data-target="view-banners" type="button">
-            <span class="tile-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="16" rx="3"></rect>
-                <circle cx="8.5" cy="9.5" r="1.5"></circle>
-                <path d="M21 15l-4.5-4.5L7 20"></path>
-              </svg>
-            </span>
-            <span class="tile-label">بنرها</span>
-          </button>
-
-          <button class="tile-btn" data-target="view-outputs" type="button">
-            <span class="tile-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-            </span>
-            <span class="tile-label">خروجی‌ها</span>
-          </button>
-
-          <button class="tile-btn" data-target="view-names" type="button">
-            <span class="tile-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-            </span>
-            <span class="tile-label">اسامی</span>
-          </button>
-
-          <button class="tile-btn" data-target="view-add-person" type="button">
-            <span class="tile-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="8.5" cy="7" r="4"></circle>
-                <line x1="20" y1="8" x2="20" y2="14"></line>
-                <line x1="23" y1="11" x2="17" y2="11"></line>
-              </svg>
-            </span>
-            <span class="tile-label">افزودن فرد جدید</span>
-          </button>
-        </div>
-      </main>
-    </section>
-
-    <!-- صفحه بنرها (فعلاً خالی تا مرحله بعدی) -->
-    <section id="view-banners" class="view" aria-label="بنرها">
-      <header class="app-bar">
-        <button class="icon-back-btn" data-target="view-dashboard" type="button" aria-label="بازگشت">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18l6-6-6-6"></path>
-          </svg>
-        </button>
-        <h1 class="app-bar-title">بنرها</h1>
-        <div class="app-bar-spacer"></div>
-      </header>
-      <main class="view-body empty-canvas"></main>
-    </section>
-
-    <!-- صفحه خروجی‌ها (فعلاً خالی تا مرحله بعدی) -->
-    <section id="view-outputs" class="view" aria-label="خروجی‌ها">
-      <header class="app-bar">
-        <button class="icon-back-btn" data-target="view-dashboard" type="button" aria-label="بازگشت">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18l6-6-6-6"></path>
-          </svg>
-        </button>
-        <h1 class="app-bar-title">خروجی‌ها</h1>
-        <div class="app-bar-spacer"></div>
-      </header>
-      <main class="view-body empty-canvas"></main>
-    </section>
-
-    <!-- صفحه اسامی (لیست دائمی افراد + جستجو + رزومه) -->
-    <section id="view-names" class="view" aria-label="اسامی">
-      <header class="app-bar">
-        <button class="icon-back-btn" data-target="view-dashboard" type="button" aria-label="بازگشت">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18l6-6-6-6"></path>
-          </svg>
-        </button>
-        <h1 class="app-bar-title">اسامی <span id="members-count-badge" class="count-pill">۰</span></h1>
-        <button class="icon-action-btn" data-target="view-add-person" type="button" aria-label="افزودن فرد جدید">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
       </header>
 
       <main class="view-body">
+        <!-- ۳ دکمه اصلی بالا -->
+        <div class="top-actions-row">
+          <button class="top-action-btn" id="btn-open-add-member" type="button">
+            <span>افزودن اعضا</span>
+          </button>
+          <button class="top-action-btn" id="btn-open-add-banner" type="button">
+            <span>افزودن بنر</span>
+          </button>
+          <button class="top-action-btn" id="btn-open-outputs" type="button">
+            <span>خروجی‌ها</span>
+          </button>
+        </div>
+
+        <!-- جستجو در اعضای تیم -->
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" id="member-search-input" placeholder="جستجو با نام، کد، موبایل یا بالاسری..." autocomplete="off" />
+          <input type="search" id="member-search-input" placeholder="جستجو در اعضای تیم (نام، کد، بالاسری...)" autocomplete="off" />
         </div>
 
-        <div id="members-list" class="members-list"></div>
+        <!-- لیست سلسله‌مراتبی / درختی اعضا -->
+        <div id="team-hierarchy-list" class="hierarchy-list"></div>
       </main>
     </section>
 
-    <!-- صفحه افزودن / ویرایش فرد -->
-    <section id="view-add-person" class="view" aria-label="افزودن فرد جدید">
+    <!-- صفحه افزودن / ویرایش عضو -->
+    <section id="view-member-form" class="view" aria-label="افزودن یا ویرایش عضو">
       <header class="app-bar">
-        <button class="icon-back-btn" id="form-back-btn" data-target="view-dashboard" type="button" aria-label="بازگشت">
+        <button class="icon-back-btn" id="member-form-back-btn" type="button" aria-label="بازگشت">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18l6-6-6-6"></path>
           </svg>
         </button>
-        <h1 class="app-bar-title" id="member-form-title">افزودن فرد جدید</h1>
+        <h1 class="app-bar-title" id="member-form-title">افزودن عضو جدید</h1>
         <div class="app-bar-spacer"></div>
       </header>
 
@@ -178,7 +92,6 @@
         <form id="member-form" class="clean-form" novalidate>
           <input type="hidden" id="edit-member-id" value="" />
 
-          <!-- آپلود عکس پروفایل -->
           <div class="avatar-picker-block">
             <label for="member-avatar-input" class="avatar-preview" id="avatar-preview-box">
               <img id="avatar-preview-img" src="" alt="پیش‌نمایش عکس" class="hidden" />
@@ -194,23 +107,20 @@
             <button type="button" id="remove-avatar-btn" class="text-danger-btn hidden">حذف عکس</button>
           </div>
 
-          <!-- کد اختصاصی -->
           <div class="field-group">
             <label for="member-code">کد اختصاصی <span class="req">*</span></label>
-            <input type="text" id="member-code" name="member_code" placeholder="مثلاً 1042" required />
+            <input type="text" id="member-code" name="member_code" placeholder="مثلاً HPH20220728000045" required />
           </div>
 
-          <!-- نام و نام خانوادگی -->
           <div class="field-group">
             <label for="member-fullname">نام و نام خانوادگی <span class="req">*</span></label>
-            <input type="text" id="member-fullname" name="full_name" placeholder="مثلاً سارا محمدی" required />
+            <input type="text" id="member-fullname" name="full_name" placeholder="مثلاً زهرا دهقانیان" required />
           </div>
 
-          <!-- بالاسری -->
           <div class="field-group">
             <label for="member-upline-select">بالاسری</label>
             <select id="member-upline-select" name="upline_id">
-              <option value="">بدون بالاسری / انتخاب از لیست...</option>
+              <option value="">بدون بالاسری (در رأس)</option>
               <option value="__manual__">وارد کردن نام بالاسری به صورت دستی</option>
             </select>
           </div>
@@ -220,32 +130,111 @@
             <input type="text" id="member-upline-name" name="upline_name" placeholder="نام و نام خانوادگی بالاسری" />
           </div>
 
-          <!-- موبایل -->
           <div class="field-group">
             <label for="member-mobile">شماره موبایل</label>
             <input type="tel" id="member-mobile" name="mobile" dir="ltr" placeholder="09120000000" />
           </div>
 
-          <!-- ایمیل -->
           <div class="field-group">
             <label for="member-email">ایمیل</label>
             <input type="email" id="member-email" name="email" dir="ltr" placeholder="name@example.com" />
           </div>
 
-          <!-- توضیحات -->
           <div class="field-group">
             <label for="member-notes">توضیحات</label>
-            <textarea id="member-notes" name="notes" rows="2" placeholder="توضیح کوتاه (برای رفع تشابه اسمی، شهر و...)"></textarea>
+            <textarea id="member-notes" name="notes" rows="2" placeholder="توضیح کوتاه..."></textarea>
           </div>
 
           <button type="submit" id="member-submit-btn" class="primary-submit-btn">
-            ثبت فرد در تیم
+            ثبت عضو در تیم
           </button>
+
+          <!-- دکمه حذف فقط در حالت ویرایش و در انتهای کادر ویرایش -->
+          <div id="edit-delete-zone" class="edit-delete-zone hidden">
+            <button type="button" id="form-delete-member-btn" class="btn-danger-full">
+              حذف این عضو از تیم
+            </button>
+          </div>
         </form>
       </main>
     </section>
 
-    <!-- پنجره مشاهده پروفایل و رزومه فرد (Bottom Sheet مینیمال) -->
+    <!-- صفحه افزودن بنر / مدال -->
+    <section id="view-add-banner" class="view" aria-label="افزودن بنر">
+      <header class="app-bar">
+        <button class="icon-back-btn" id="banner-back-btn" type="button" aria-label="بازگشت">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"></path>
+          </svg>
+        </button>
+        <h1 class="app-bar-title">افزودن بنر</h1>
+        <div class="app-bar-spacer"></div>
+      </header>
+
+      <main class="view-body">
+        <form id="banner-form" class="clean-form" novalidate>
+          <div class="field-group">
+            <label for="banner-type">نوع مورد</label>
+            <select id="banner-type" name="item_type">
+              <option value="banner">بنر</option>
+              <option value="medal">مدال</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="banner-title">عنوان بنر / مدال <span class="req">*</span></label>
+            <input type="text" id="banner-title" name="title" placeholder="مثلاً بنر عملکرد برتر ماه" required />
+          </div>
+
+          <div class="field-group">
+            <label for="banner-date">تاریخ</label>
+            <input type="date" id="banner-date" name="banner_date" dir="ltr" />
+          </div>
+
+          <div class="field-group">
+            <label for="banner-desc">توضیحات / خروجی</label>
+            <textarea id="banner-desc" name="description" rows="2" placeholder="توضیح کوتاه یا نتیجه ثبت‌شده..."></textarea>
+          </div>
+
+          <div class="field-group">
+            <label>انتخاب اعضای دریافت‌کننده (در پروفایلشان ثبت می‌شود)</label>
+            <div id="banner-members-checklist" class="checklist-box"></div>
+          </div>
+
+          <button type="submit" id="banner-submit-btn" class="primary-submit-btn">
+            ثبت بنر و اعمال به پروفایل‌ها
+          </button>
+        </form>
+
+        <div class="recent-banners-wrap">
+          <div class="section-subtitle">بنرها و مدال‌های ثبت‌شده</div>
+          <div id="banners-list" class="banners-list"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- صفحه خروجی‌ها -->
+    <section id="view-outputs" class="view" aria-label="خروجی‌ها">
+      <header class="app-bar">
+        <button class="icon-back-btn" id="outputs-back-btn" type="button" aria-label="بازگشت">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"></path>
+          </svg>
+        </button>
+        <h1 class="app-bar-title">خروجی‌ها</h1>
+        <div class="app-bar-spacer"></div>
+      </header>
+
+      <main class="view-body">
+        <div class="outputs-toolbar">
+          <button type="button" id="copy-outputs-btn" class="btn-secondary-sm">کپی گزارش متنی</button>
+          <button type="button" id="download-csv-btn" class="btn-secondary-sm">دانلود فایل CSV</button>
+        </div>
+        <div id="outputs-list" class="outputs-list"></div>
+      </main>
+    </section>
+
+    <!-- پروفایل عضو (با دکمه ویرایش و تاریخچه مدال‌ها و بنرها همراه با تاریخ) -->
     <div id="member-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
@@ -253,7 +242,6 @@
       </div>
     </div>
 
-    <!-- اعلان کوتاه (Toast) -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
