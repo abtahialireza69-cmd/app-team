@@ -47,5 +47,20 @@ const TeamAPI = {
     return this.request(`/api/members/${id}`, {
       method: "DELETE"
     });
+  },
+
+  getBanners() {
+    return this.request("/api/banners");
+  },
+
+  createBanner(payload) {
+    return this.request("/api/banners", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  },
+
+  getOutputs() {
+    return this.request("/api/outputs");
   }
 };
