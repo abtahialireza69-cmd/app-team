@@ -36,7 +36,6 @@ async function ensureTables(db) {
     CREATE TABLE IF NOT EXISTS banners (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
-      item_type TEXT NOT NULL DEFAULT 'banner',
       banner_date TEXT,
       description TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -155,18 +154,24 @@ export default {
             SELECT
               a.id,
               a.banner_id,
-              COALESCE(a.item_type, b.item_type, 'banner') AS item_type,
-              COALESCE(a.title, b.title, 'مورد ثبت‌شده') AS item_title,
+              COALESCE(a.item_type, 'banner') AS item_type,
+              COALESCE(b.title, a.title, 'مورد ثبت‌شده') AS item_title,
               a.output_note,
               COALESCE(a.achieved_date, b.banner_date, substr(a.achieved_at, 1, 10)) AS achieved_date,
               a.achieved_at
             FROM achievements a
             LEFT JOIN banners b ON a.banner_id = b.id
             WHERE a.member_id = ?
-            ORDER BY COALESCE(a.achieved_date, b.banner_date, a.achieved_at) DESC, a.id DESC
+            ORDER BY COALESCE(a.achieved_date, a.achieved_at) DESC, a.id DESC
           `).bind(id).all();
 
-          return json({ ok: true, member, achievements: achievements || [] });
+          const { results: banners } = await env.DB.prepare(`
+            SELECT id, title, banner_date, description
+            FROM banners
+            ORDER BY id DESC
+          `).all();
+
+          return json({ ok: true, member, achievements: achievements || [], banners: banners || [] });
         }
 
         if (request.method === "PUT") {
@@ -234,18 +239,9 @@ export default {
       if (path === "/api/banners") {
         if (request.method === "GET") {
           const { results } = await env.DB.prepare(`
-            SELECT
-              b.id,
-              b.title,
-              COALESCE(b.item_type, 'banner') AS item_type,
-              b.banner_date,
-              b.description,
-              b.created_at,
-              COUNT(a.id) AS recipients_count
-            FROM banners b
-            LEFT JOIN achievements a ON a.banner_id = b.id
-            GROUP BY b.id
-            ORDER BY COALESCE(b.banner_date, b.created_at) DESC, b.id DESC
+            SELECT id, title, banner_date, description, created_at
+            FROM banners
+            ORDER BY id DESC
           `).all();
 
           return json({ ok: true, banners: results || [] });
@@ -254,60 +250,81 @@ export default {
         if (request.method === "POST") {
           const body = await request.json();
           const title = norm(body.title);
-          const item_type = body.item_type === "medal" ? "medal" : "banner";
           const banner_date = norm(body.banner_date) || new Date().toISOString().slice(0, 10);
           const description = norm(body.description);
-          const member_ids = Array.isArray(body.member_ids)
-            ? body.member_ids.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0)
-            : [];
 
           if (!title) {
-            return json({ ok: false, error: "عنوان بنر یا مدال الزامی است." }, 400);
+            return json({ ok: false, error: "عنوان بنر الزامی است." }, 400);
           }
 
-          const bannerRes = await env.DB.prepare(`
-            INSERT INTO banners (title, item_type, banner_date, description)
-            VALUES (?, ?, ?, ?)
-          `).bind(title, item_type, banner_date, description).run();
+          const res = await env.DB.prepare(`
+            INSERT INTO banners (title, banner_date, description)
+            VALUES (?, ?, ?)
+          `).bind(title, banner_date, description).run();
 
-          const bannerId = bannerRes.meta?.last_row_id;
-
-          for (const memberId of member_ids) {
-            await env.DB.prepare(`
-              INSERT INTO achievements (member_id, banner_id, item_type, title, output_note, achieved_date)
-              VALUES (?, ?, ?, ?, ?, ?)
-            `).bind(memberId, bannerId, item_type, title, description, banner_date).run();
-          }
-
-          return json({ ok: true, id: bannerId, assigned_count: member_ids.length }, 201);
+          return json({ ok: true, id: res.meta?.last_row_id }, 201);
         }
 
         return json({ ok: false, error: "متد مجاز نیست." }, 405);
       }
 
-      if (path === "/api/outputs") {
-        if (request.method === "GET") {
-          const { results } = await env.DB.prepare(`
-            SELECT
-              a.id,
-              a.member_id,
-              m.full_name AS member_name,
-              m.member_code,
-              COALESCE(a.item_type, b.item_type, 'banner') AS item_type,
-              COALESCE(a.title, b.title, 'مورد ثبت‌شده') AS item_title,
-              COALESCE(a.output_note, b.description) AS output_note,
-              COALESCE(a.achieved_date, b.banner_date, substr(a.achieved_at, 1, 10)) AS achieved_date,
-              a.achieved_at
-            FROM achievements a
-            LEFT JOIN members m ON a.member_id = m.id
-            LEFT JOIN banners b ON a.banner_id = b.id
-            ORDER BY COALESCE(a.achieved_date, b.banner_date, a.achieved_at) DESC, a.id DESC
-          `).all();
+      if (path === "/api/awards" && request.method === "POST") {
+        const body = await request.json();
+        const member_id = Number(body.member_id);
+        const item_type = body.item_type === "tribute" ? "tribute" : "banner";
+        const banner_id = body.banner_id ? Number(body.banner_id) : null;
+        let title = norm(body.title);
+        const output_note = norm(body.output_note);
+        const achieved_date = norm(body.achieved_date) || new Date().toISOString().slice(0, 10);
 
-          return json({ ok: true, outputs: results || [] });
+        if (!member_id) {
+          return json({ ok: false, error: "شناسه فرد الزامی است." }, 400);
         }
 
-        return json({ ok: false, error: "متد مجاز نیست." }, 405);
+        if (item_type === "banner") {
+          if (!banner_id && !title) {
+            return json({ ok: false, error: "یک بنر انتخاب کنید یا عنوان بنر را وارد نمایید." }, 400);
+          }
+          if (banner_id && !title) {
+            const b = await env.DB.prepare("SELECT title FROM banners WHERE id = ?").bind(banner_id).first();
+            if (b) title = b.title;
+          }
+        } else {
+          if (!title) {
+            return json({ ok: false, error: "عنوان لوح الزامی است." }, 400);
+          }
+        }
+
+        const res = await env.DB.prepare(`
+          INSERT INTO achievements (member_id, banner_id, item_type, title, output_note, achieved_date)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).bind(member_id, banner_id, item_type, title, output_note, achieved_date).run();
+
+        return json({ ok: true, id: res.meta?.last_row_id }, 201);
+      }
+
+      if (path === "/api/outputs" && request.method === "GET") {
+        const { results } = await env.DB.prepare(`
+          SELECT
+            a.id,
+            a.member_id,
+            m.full_name AS member_name,
+            m.member_code,
+            m.upline_id,
+            COALESCE(u.full_name, m.upline_name) AS upline_name,
+            COALESCE(a.item_type, 'banner') AS item_type,
+            COALESCE(b.title, a.title, 'مورد ثبت‌شده') AS item_title,
+            a.output_note,
+            COALESCE(a.achieved_date, b.banner_date, substr(a.achieved_at, 1, 10)) AS achieved_date,
+            a.achieved_at
+          FROM achievements a
+          LEFT JOIN members m ON a.member_id = m.id
+          LEFT JOIN members u ON m.upline_id = u.id
+          LEFT JOIN banners b ON a.banner_id = b.id
+          ORDER BY COALESCE(a.achieved_date, a.achieved_at) DESC, a.id DESC
+        `).all();
+
+        return json({ ok: true, outputs: results || [] });
       }
 
       if (env.ASSETS) {
