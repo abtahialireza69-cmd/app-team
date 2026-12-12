@@ -1,15 +1,22 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const ZAHRA_CODE = "HPH20220728000045";
+
   const views = document.querySelectorAll(".view");
-  const navButtons = document.querySelectorAll("[data-target]");
   const toastEl = document.getElementById("toast");
 
-  const membersListEl = document.getElementById("members-list");
+  const enterTeamBtn = document.getElementById("enter-team-btn");
+  const backToEntryBtn = document.getElementById("back-to-entry-btn");
+  const btnOpenAddMember = document.getElementById("btn-open-add-member");
+  const btnOpenAddBanner = document.getElementById("btn-open-add-banner");
+  const btnOpenOutputs = document.getElementById("btn-open-outputs");
+
   const membersCountBadge = document.getElementById("members-count-badge");
   const searchInput = document.getElementById("member-search-input");
+  const hierarchyListEl = document.getElementById("team-hierarchy-list");
 
   const memberForm = document.getElementById("member-form");
+  const memberFormBackBtn = document.getElementById("member-form-back-btn");
   const formTitleEl = document.getElementById("member-form-title");
-  const formBackBtn = document.getElementById("form-back-btn");
   const editMemberIdInput = document.getElementById("edit-member-id");
   const codeInput = document.getElementById("member-code");
   const fullNameInput = document.getElementById("member-fullname");
@@ -20,16 +27,34 @@ document.addEventListener("DOMContentLoaded", () => {
   const emailInput = document.getElementById("member-email");
   const notesInput = document.getElementById("member-notes");
   const submitBtn = document.getElementById("member-submit-btn");
+  const editDeleteZone = document.getElementById("edit-delete-zone");
+  const formDeleteMemberBtn = document.getElementById("form-delete-member-btn");
 
   const avatarInput = document.getElementById("member-avatar-input");
   const avatarPreviewImg = document.getElementById("avatar-preview-img");
   const avatarPlaceholder = document.getElementById("avatar-placeholder");
   const removeAvatarBtn = document.getElementById("remove-avatar-btn");
 
+  const bannerBackBtn = document.getElementById("banner-back-btn");
+  const bannerForm = document.getElementById("banner-form");
+  const bannerTypeInput = document.getElementById("banner-type");
+  const bannerTitleInput = document.getElementById("banner-title");
+  const bannerDateInput = document.getElementById("banner-date");
+  const bannerDescInput = document.getElementById("banner-desc");
+  const bannerChecklistEl = document.getElementById("banner-members-checklist");
+  const bannerSubmitBtn = document.getElementById("banner-submit-btn");
+  const bannersListEl = document.getElementById("banners-list");
+
+  const outputsBackBtn = document.getElementById("outputs-back-btn");
+  const outputsListEl = document.getElementById("outputs-list");
+  const copyOutputsBtn = document.getElementById("copy-outputs-btn");
+  const downloadCsvBtn = document.getElementById("download-csv-btn");
+
   const memberModal = document.getElementById("member-modal");
   const memberModalContent = document.getElementById("member-modal-content");
 
   let cachedMembers = [];
+  let cachedOutputs = [];
   let pendingAvatarBase64 = undefined;
   let toastTimer = null;
 
@@ -56,35 +81,41 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showView(targetId, pushHistory = true) {
-    if (!targetId) return;
     const targetEl = document.getElementById(targetId);
     if (!targetEl) return;
 
-    views.forEach((view) => {
-      view.classList.toggle("active", view.id === targetId);
-    });
+    views.forEach((v) => v.classList.toggle("active", v.id === targetId));
 
     if (pushHistory && window.history && window.history.pushState) {
       window.history.pushState({ view: targetId }, "", `#${targetId}`);
     }
 
-    if (targetId === "view-names") {
-      loadMembers();
-    } else if (targetId === "view-add-person" && !editMemberIdInput.value) {
+    if (targetId === "view-team") {
+      loadTeamHierarchy();
+    } else if (targetId === "view-member-form" && !editMemberIdInput.value) {
       resetMemberForm();
       populateUplineDropdown();
+    } else if (targetId === "view-add-banner") {
+      loadBannerScreenData();
+    } else if (targetId === "view-outputs") {
+      loadOutputs();
     }
   }
 
-  navButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetId = btn.getAttribute("data-target");
-      if (targetId === "view-add-person" && btn.id !== "form-back-btn") {
-        resetMemberForm();
-      }
-      showView(targetId, true);
-    });
+  enterTeamBtn.addEventListener("click", () => showView("view-team", true));
+  backToEntryBtn.addEventListener("click", () => showView("view-entry", true));
+
+  btnOpenAddMember.addEventListener("click", () => {
+    resetMemberForm();
+    showView("view-member-form", true);
   });
+
+  btnOpenAddBanner.addEventListener("click", () => showView("view-add-banner", true));
+  btnOpenOutputs.addEventListener("click", () => showView("view-outputs", true));
+
+  memberFormBackBtn.addEventListener("click", () => showView("view-team", true));
+  bannerBackBtn.addEventListener("click", () => showView("view-team", true));
+  outputsBackBtn.addEventListener("click", () => showView("view-team", true));
 
   window.addEventListener("popstate", (event) => {
     if (!memberModal.classList.contains("hidden")) {
@@ -158,17 +189,33 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  async function populateUplineDropdown(excludeId = null, selectedId = null, manualName = "") {
-    if (cachedMembers.length === 0) {
-      try {
-        const data = await TeamAPI.getMembers();
-        cachedMembers = data.members || [];
-      } catch (_) {}
+  async function ensureMembersLoaded() {
+    if (!cachedMembers.length) {
+      const data = await TeamAPI.getMembers();
+      cachedMembers = data.members || [];
     }
+    return cachedMembers;
+  }
 
-    const currentVal = selectedId ? String(selectedId) : manualName ? "__manual__" : "";
+  async function populateUplineDropdown(excludeId = null, selectedId = null, manualName = "") {
+    try {
+      await ensureMembersLoaded();
+    } catch (_) {}
+
+    const defaultZahra = !excludeId && !selectedId && !manualName
+      ? cachedMembers.find((m) => String(m.member_code).trim() === ZAHRA_CODE)
+      : null;
+
+    const currentVal = selectedId
+      ? String(selectedId)
+      : manualName
+      ? "__manual__"
+      : defaultZahra
+      ? String(defaultZahra.id)
+      : "";
+
     uplineSelect.innerHTML = `
-      <option value="">بدون بالاسری / انتخاب از لیست...</option>
+      <option value="">بدون بالاسری (در رأس)</option>
       <option value="__manual__">وارد کردن نام بالاسری به صورت دستی</option>
     `;
 
@@ -176,7 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (excludeId && Number(m.id) === Number(excludeId)) return;
       const opt = document.createElement("option");
       opt.value = String(m.id);
-      opt.textContent = `${m.full_name} (کد ${m.member_code})`;
+      opt.textContent = `${m.full_name} (${m.member_code})`;
       uplineSelect.appendChild(opt);
     });
 
@@ -194,9 +241,9 @@ document.addEventListener("DOMContentLoaded", () => {
     memberForm.reset();
     editMemberIdInput.value = "";
     pendingAvatarBase64 = undefined;
-    formTitleEl.textContent = "افزودن فرد جدید";
-    submitBtn.textContent = "ثبت فرد در تیم";
-    formBackBtn.setAttribute("data-target", "view-dashboard");
+    formTitleEl.textContent = "افزودن عضو جدید";
+    submitBtn.textContent = "ثبت عضو در تیم";
+    editDeleteZone.classList.add("hidden");
 
     avatarPreviewImg.src = "";
     avatarPreviewImg.classList.add("hidden");
@@ -210,9 +257,9 @@ document.addEventListener("DOMContentLoaded", () => {
     resetMemberForm();
 
     editMemberIdInput.value = member.id;
-    formTitleEl.textContent = "ویرایش اطلاعات فرد";
+    formTitleEl.textContent = "ویرایش اطلاعات عضو";
     submitBtn.textContent = "ذخیره تغییرات";
-    formBackBtn.setAttribute("data-target", "view-names");
+    editDeleteZone.classList.remove("hidden");
 
     codeInput.value = member.member_code || "";
     fullNameInput.value = member.full_name || "";
@@ -233,8 +280,28 @@ document.addEventListener("DOMContentLoaded", () => {
       !member.upline_id ? member.resolved_upline_name || member.upline_name || "" : ""
     );
 
-    showView("view-add-person", true);
+    showView("view-member-form", true);
   }
+
+  formDeleteMemberBtn.addEventListener("click", async () => {
+    const id = editMemberIdInput.value;
+    const name = fullNameInput.value.trim() || "این عضو";
+    if (!id) return;
+    if (!confirm(`آیا از حذف «${name}» از تیم مطمئن هستید؟`)) return;
+
+    formDeleteMemberBtn.disabled = true;
+    try {
+      await TeamAPI.deleteMember(id);
+      cachedMembers = [];
+      resetMemberForm();
+      showToast("عضو با موفقیت حذف شد");
+      showView("view-team", true);
+    } catch (err) {
+      showToast(err.message || "خطا در حذف عضو");
+    } finally {
+      formDeleteMemberBtn.disabled = false;
+    }
+  });
 
   memberForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -243,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const full_name = fullNameInput.value.trim();
 
     if (!member_code || !full_name) {
-      showToast("کد و نام و نام خانوادگی الزامی است");
+      showToast("کد اختصاصی و نام و نام خانوادگی الزامی است");
       return;
     }
 
@@ -280,67 +347,174 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     submitBtn.disabled = true;
-    const prevBtnText = submitBtn.textContent;
+    const prevText = submitBtn.textContent;
     submitBtn.textContent = "در حال ذخیره...";
 
     try {
       if (editId) {
         await TeamAPI.updateMember(editId, payload);
-        showToast("اطلاعات با موفقیت ویرایش شد");
+        showToast("تغییرات با موفقیت ذخیره شد");
       } else {
         await TeamAPI.createMember(payload);
-        showToast("فرد جدید به تیم اضافه شد");
+        showToast("عضو جدید به تیم اضافه شد");
       }
+      cachedMembers = [];
       resetMemberForm();
-      showView("view-names", true);
+      showView("view-team", true);
     } catch (err) {
       showToast(err.message || "خطا در ذخیره‌سازی");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = prevBtnText;
+      submitBtn.textContent = prevText;
     }
   });
 
-  function renderMembers(list) {
-    membersCountBadge.textContent = toPersianDigits(list.length);
+  function isZahraRoot(member) {
+    return String(member.member_code || "").trim() === ZAHRA_CODE;
+  }
 
-    if (!list.length) {
-      membersListEl.innerHTML = `<div class="state-box">هنوز فردی ثبت نشده است.<br>از دکمه <strong>+</strong> بالا برای افزودن اولین عضو استفاده کنید.</div>`;
+  function renderMemberCard(member, level, parentMember = null, isFiltered = false) {
+    const initials = escapeHtml((member.full_name || "؟").trim().charAt(0));
+    const avatarHtml = member.avatar_data
+      ? `<img src="${member.avatar_data}" alt="${escapeHtml(member.full_name)}" loading="lazy" />`
+      : initials;
+
+    const isRootZahra = isZahraRoot(member);
+    const levelBadge = isRootZahra
+      ? `<span class="level-tag root-tag">رأس تیم</span>`
+      : level === 1
+      ? `<span class="level-tag l1-tag">لول ۱</span>`
+      : level === 2
+      ? `<span class="level-tag l2-tag">لول ۲</span>`
+      : `<span class="level-tag ln-tag">لول ${toPersianDigits(level)}</span>`;
+
+    const relationText = isRootZahra
+      ? "نفر اول کل مجموعه"
+      : parentMember
+      ? `بالاسری: ${escapeHtml(parentMember.full_name)} (لول ${toPersianDigits(Math.max(0, level - 1))})`
+      : member.upline_name
+      ? `بالاسری: ${escapeHtml(member.upline_name)}`
+      : "بدون بالاسری ثبت‌شده";
+
+    const extraSub = member.notes ? ` • ${escapeHtml(member.notes)}` : "";
+
+    return `
+      <div class="tree-node level-${Math.min(level, 3)}">
+        <article class="member-card ${isRootZahra ? "is-root" : ""}" data-member-id="${member.id}">
+          <div class="member-avatar">${avatarHtml}</div>
+          <div class="member-info">
+            <div class="member-top-row">
+              <span class="member-name">${escapeHtml(member.full_name)}</span>
+              ${levelBadge}
+              <span class="member-code-tag">${escapeHtml(member.member_code)}</span>
+            </div>
+            <div class="member-sub">${relationText}${extraSub}</div>
+          </div>
+          <svg class="member-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </article>
+      </div>
+    `;
+  }
+
+  function renderHierarchy(members, query = "") {
+    membersCountBadge.textContent = toPersianDigits(members.length);
+
+    if (!members.length) {
+      hierarchyListEl.innerHTML = `<div class="state-box">هنوز عضوی ثبت نشده است.<br>از دکمه <strong>افزودن اعضا</strong> بالا برای ثبت نفر اول یا اعضای تیم استفاده کنید.</div>`;
       return;
     }
 
-    membersListEl.innerHTML = list
-      .map((m) => {
-        const initials = escapeHtml((m.full_name || "؟").trim().charAt(0));
-        const avatarHtml = m.avatar_data
-          ? `<img src="${m.avatar_data}" alt="${escapeHtml(m.full_name)}" loading="lazy" />`
-          : initials;
+    const q = query.trim().toLowerCase();
+    const byId = new Map();
+    const childrenByParentId = new Map();
 
-        const subParts = [];
-        if (m.upline_name) subParts.push(`بالاسری: ${escapeHtml(m.upline_name)}`);
-        if (m.notes) subParts.push(escapeHtml(m.notes));
-        else if (m.mobile) subParts.push(escapeHtml(m.mobile));
-        const subText = subParts.length ? subParts.join(" • ") : "بدون توضیحات";
+    members.forEach((m) => {
+      byId.set(Number(m.id), m);
+      if (m.upline_id) {
+        const pid = Number(m.upline_id);
+        if (!childrenByParentId.has(pid)) childrenByParentId.set(pid, []);
+        childrenByParentId.get(pid).push(m);
+      }
+    });
 
-        return `
-          <article class="member-card" data-member-id="${m.id}">
-            <div class="member-avatar">${avatarHtml}</div>
-            <div class="member-info">
-              <div class="member-top-row">
-                <span class="member-name">${escapeHtml(m.full_name)}</span>
-                <span class="member-code-tag">کد ${escapeHtml(m.member_code)}</span>
-              </div>
-              <div class="member-sub">${subText}</div>
-            </div>
-            <svg class="member-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 18l-6-6 6-6"></path>
-            </svg>
-          </article>
-        `;
-      })
-      .join("");
+    if (q) {
+      const matched = members.filter((m) => {
+        const parent = m.upline_id ? byId.get(Number(m.upline_id)) : null;
+        const upName = parent?.full_name || m.upline_name || "";
+        return (
+          (m.full_name && m.full_name.toLowerCase().includes(q)) ||
+          (m.member_code && m.member_code.toLowerCase().includes(q)) ||
+          upName.toLowerCase().includes(q) ||
+          (m.notes && m.notes.toLowerCase().includes(q))
+        );
+      });
 
-    membersListEl.querySelectorAll(".member-card").forEach((card) => {
+      if (!matched.length) {
+        hierarchyListEl.innerHTML = `<div class="state-box">نتیجه‌ای با این عبارت پیدا نشد.</div>`;
+        return;
+      }
+
+      hierarchyListEl.innerHTML = matched
+        .map((m) => {
+          const parent = m.upline_id ? byId.get(Number(m.upline_id)) : null;
+          const lvl = isZahraRoot(m) ? 0 : parent && isZahraRoot(parent) ? 1 : parent ? 2 : 1;
+          return renderMemberCard(m, lvl, parent, true);
+        })
+        .join("");
+
+      bindMemberCardClicks();
+      return;
+    }
+
+    const visited = new Set();
+    let html = "";
+
+    const zahraNode = members.find((m) => isZahraRoot(m));
+
+    function renderBranch(member, level, parentMember = null) {
+      if (visited.has(Number(member.id))) return "";
+      visited.add(Number(member.id));
+
+      const kids = childrenByParentId.get(Number(member.id)) || [];
+      let branchHtml = renderMemberCard(member, level, parentMember, false);
+
+      if (kids.length) {
+        branchHtml += `<div class="tree-children">`;
+        kids.forEach((child) => {
+          branchHtml += renderBranch(child, level + 1, member);
+        });
+        branchHtml += `</div>`;
+      }
+
+      return branchHtml;
+    }
+
+    if (zahraNode) {
+      html += renderBranch(zahraNode, 0, null);
+    }
+
+    const remainingRoots = members.filter(
+      (m) => !visited.has(Number(m.id)) && (!m.upline_id || !byId.has(Number(m.upline_id)))
+    );
+
+    remainingRoots.forEach((root) => {
+      html += renderBranch(root, zahraNode ? 1 : 0, zahraNode || null);
+    });
+
+    const anyLeft = members.filter((m) => !visited.has(Number(m.id)));
+    anyLeft.forEach((rem) => {
+      const parent = rem.upline_id ? byId.get(Number(rem.upline_id)) : null;
+      html += renderBranch(rem, 2, parent || null);
+    });
+
+    hierarchyListEl.innerHTML = html;
+    bindMemberCardClicks();
+  }
+
+  function bindMemberCardClicks() {
+    hierarchyListEl.querySelectorAll(".member-card").forEach((card) => {
       card.addEventListener("click", () => {
         const id = card.getAttribute("data-member-id");
         openMemberProfile(id);
@@ -348,36 +522,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  async function loadMembers() {
-    membersListEl.innerHTML = `<div class="state-box">در حال دریافت لیست اسامی...</div>`;
+  async function loadTeamHierarchy() {
+    hierarchyListEl.innerHTML = `<div class="state-box">در حال بارگذاری ساختار تیم...</div>`;
     try {
       const data = await TeamAPI.getMembers();
       cachedMembers = data.members || [];
-      filterAndRender();
+      renderHierarchy(cachedMembers, searchInput.value);
     } catch (err) {
-      membersListEl.innerHTML = `<div class="state-box">${escapeHtml(err.message)}</div>`;
+      hierarchyListEl.innerHTML = `<div class="state-box">${escapeHtml(err.message)}</div>`;
     }
   }
 
-  function filterAndRender() {
-    const q = searchInput.value.trim().toLowerCase();
-    if (!q) {
-      renderMembers(cachedMembers);
-      return;
-    }
-    const filtered = cachedMembers.filter((m) => {
-      return (
-        (m.full_name && m.full_name.toLowerCase().includes(q)) ||
-        (m.member_code && m.member_code.toLowerCase().includes(q)) ||
-        (m.mobile && m.mobile.toLowerCase().includes(q)) ||
-        (m.upline_name && m.upline_name.toLowerCase().includes(q)) ||
-        (m.notes && m.notes.toLowerCase().includes(q))
-      );
-    });
-    renderMembers(filtered);
-  }
-
-  searchInput.addEventListener("input", filterAndRender);
+  searchInput.addEventListener("input", () => {
+    renderHierarchy(cachedMembers, searchInput.value);
+  });
 
   function closeModal() {
     memberModal.classList.add("hidden");
@@ -405,29 +563,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const uplineDisplay = m.resolved_upline_name
         ? m.upline_code
-          ? `${escapeHtml(m.resolved_upline_name)} (کد ${escapeHtml(m.upline_code)})`
+          ? `${escapeHtml(m.resolved_upline_name)} (${escapeHtml(m.upline_code)})`
           : escapeHtml(m.resolved_upline_name)
+        : isZahraRoot(m)
+        ? "رأس تیم"
         : "—";
 
-      const resumeHtml = achievements.length
+      const historyHtml = achievements.length
         ? `<div class="resume-list">${achievements
-            .map(
-              (a) => `
-              <div class="resume-item">
-                <span>${escapeHtml(a.banner_title || "جریان")}</span>
-                <span class="meta-label">${escapeHtml(a.output_note || "")}</span>
-              </div>`
-            )
+            .map((a) => {
+              const isMedal = a.item_type === "medal";
+              const typeLabel = isMedal ? "مدال" : "بنر";
+              const dateText = a.achieved_date ? toPersianDigits(escapeHtml(a.achieved_date)) : "—";
+              const titleText = escapeHtml(a.item_title || "مورد ثبت‌شده");
+              const noteText = a.output_note ? `<div class="resume-note">${escapeHtml(a.output_note)}</div>` : "";
+
+              return `
+                <div class="resume-item">
+                  <div class="resume-main">
+                    <div class="resume-top">
+                      <span class="resume-badge ${isMedal ? "is-medal" : "is-banner"}">${typeLabel}</span>
+                      <span class="resume-title">${titleText}</span>
+                    </div>
+                    ${noteText}
+                  </div>
+                  <span class="resume-date">${dateText}</span>
+                </div>
+              `;
+            })
             .join("")}</div>`
-        : `<div class="resume-empty">هنوز دستاوردی در جریان‌ها ثبت نشده است.</div>`;
+        : `<div class="resume-empty">هنوز مدال یا بنری برای این عضو ثبت نشده است.</div>`;
 
       memberModalContent.innerHTML = `
         <div class="profile-header">
           <div class="profile-avatar-lg">${avatarHtml}</div>
-          <div>
-            <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:4px;">${escapeHtml(m.full_name)}</h2>
-            <span class="member-code-tag">کد اختصاصی: ${escapeHtml(m.member_code)}</span>
+          <div style="flex:1;min-width:0;">
+            <h2 style="font-size:1.12rem;font-weight:700;margin-bottom:4px;">${escapeHtml(m.full_name)}</h2>
+            <span class="member-code-tag">${escapeHtml(m.member_code)}</span>
           </div>
+          <button type="button" class="btn-edit-profile" id="modal-edit-btn">ویرایش</button>
         </div>
 
         <div class="profile-meta-list">
@@ -449,36 +623,200 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
         </div>
 
-        <div class="resume-section-title">رزومه و دستاوردها (${toPersianDigits(achievements.length)})</div>
-        ${resumeHtml}
-
-        <div class="sheet-actions">
-          <button type="button" class="btn-secondary" id="modal-edit-btn">ویرایش اطلاعات</button>
-          <button type="button" class="btn-danger-outline" id="modal-delete-btn">حذف فرد</button>
-        </div>
+        <div class="resume-section-title">تاریخچه مدال‌ها و بنرها (${toPersianDigits(achievements.length)})</div>
+        ${historyHtml}
       `;
 
       document.getElementById("modal-edit-btn").addEventListener("click", () => {
         openEditForm(m);
-      });
-
-      document.getElementById("modal-delete-btn").addEventListener("click", async () => {
-        if (!confirm(`آیا از حذف «${m.full_name}» مطمئن هستید؟`)) return;
-        try {
-          await TeamAPI.deleteMember(m.id);
-          closeModal();
-          showToast("فرد با موفقیت حذف شد");
-          loadMembers();
-        } catch (err) {
-          showToast(err.message);
-        }
       });
     } catch (err) {
       memberModalContent.innerHTML = `<div class="state-box">${escapeHtml(err.message)}</div>`;
     }
   }
 
-  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+  async function loadBannerScreenData() {
+    if (!bannerDateInput.value) {
+      bannerDateInput.value = new Date().toISOString().slice(0, 10);
+    }
+
+    try {
+      await ensureMembersLoaded();
+    } catch (_) {}
+
+    if (!cachedMembers.length) {
+      bannerChecklistEl.innerHTML = `<div class="state-box" style="padding:16px;">ابتدا عضوی ثبت کنید.</div>`;
+    } else {
+      bannerChecklistEl.innerHTML = cachedMembers
+        .map(
+          (m) => `
+          <label class="check-row">
+            <input type="checkbox" class="banner-member-cb" value="${m.id}" />
+            <span>${escapeHtml(m.full_name)} <small>(${escapeHtml(m.member_code)})</small></span>
+          </label>
+        `
+        )
+        .join("");
+    }
+
+    bannersListEl.innerHTML = `<div class="state-box" style="padding:16px;">در حال بارگذاری...</div>`;
+    try {
+      const data = await TeamAPI.getBanners();
+      const banners = data.banners || [];
+      if (!banners.length) {
+        bannersListEl.innerHTML = `<div class="state-box" style="padding:16px;">هنوز بنر یا مدالی ثبت نشده است.</div>`;
+        return;
+      }
+
+      bannersListEl.innerHTML = banners
+        .map((b) => {
+          const isMedal = b.item_type === "medal";
+          return `
+            <div class="banner-card">
+              <div>
+                <div class="resume-top">
+                  <span class="resume-badge ${isMedal ? "is-medal" : "is-banner"}">${isMedal ? "مدال" : "بنر"}</span>
+                  <span class="resume-title">${escapeHtml(b.title)}</span>
+                </div>
+                ${b.description ? `<div class="resume-note">${escapeHtml(b.description)}</div>` : ""}
+              </div>
+              <div class="banner-card-meta">
+                <span>${toPersianDigits(b.recipients_count || 0)} نفر</span>
+                <span>${toPersianDigits(escapeHtml(b.banner_date || ""))}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      bannersListEl.innerHTML = `<div class="state-box" style="padding:16px;">${escapeHtml(err.message)}</div>`;
+    }
   }
+
+  bannerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = bannerTitleInput.value.trim();
+    if (!title) {
+      showToast("عنوان بنر یا مدال الزامی است");
+      return;
+    }
+
+    const member_ids = Array.from(document.querySelectorAll(".banner-member-cb:checked")).map((cb) =>
+      Number(cb.value)
+    );
+
+    bannerSubmitBtn.disabled = true;
+    const prev = bannerSubmitBtn.textContent;
+    bannerSubmitBtn.textContent = "در حال ثبت...";
+
+    try {
+      await TeamAPI.createBanner({
+        item_type: bannerTypeInput.value,
+        title,
+        banner_date: bannerDateInput.value || null,
+        description: bannerDescInput.value.trim() || null,
+        member_ids
+      });
+
+      bannerTitleInput.value = "";
+      bannerDescInput.value = "";
+      document.querySelectorAll(".banner-member-cb").forEach((cb) => {
+        cb.checked = false;
+      });
+
+      showToast("بنر ثبت شد و به پروفایل‌ها اضافه گردید");
+      loadBannerScreenData();
+    } catch (err) {
+      showToast(err.message || "خطا در ثبت بنر");
+    } finally {
+      bannerSubmitBtn.disabled = false;
+      bannerSubmitBtn.textContent = prev;
+    }
+  });
+
+  async function loadOutputs() {
+    outputsListEl.innerHTML = `<div class="state-box">در حال دریافت خروجی‌ها...</div>`;
+    try {
+      const data = await TeamAPI.getOutputs();
+      cachedOutputs = data.outputs || [];
+
+      if (!cachedOutputs.length) {
+        outputsListEl.innerHTML = `<div class="state-box">هنوز خروجی یا دستاوردی ثبت نشده است.</div>`;
+        return;
+      }
+
+      outputsListEl.innerHTML = cachedOutputs
+        .map((o) => {
+          const isMedal = o.item_type === "medal";
+          return `
+            <div class="output-card">
+              <div class="output-top">
+                <span class="member-name">${escapeHtml(o.member_name || "عضو")}</span>
+                <span class="member-code-tag">${escapeHtml(o.member_code || "")}</span>
+                <span class="resume-badge ${isMedal ? "is-medal" : "is-banner"}">${isMedal ? "مدال" : "بنر"}</span>
+              </div>
+              <div class="output-title">${escapeHtml(o.item_title || "")}</div>
+              ${o.output_note ? `<div class="resume-note">${escapeHtml(o.output_note)}</div>` : ""}
+              <div class="output-date">${toPersianDigits(escapeHtml(o.achieved_date || ""))}</div>
+            </div>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      outputsListEl.innerHTML = `<div class="state-box">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  copyOutputsBtn.addEventListener("click", async () => {
+    if (!cachedOutputs.length) {
+      showToast("خروجی‌ای برای کپی وجود ندارد");
+      return;
+    }
+    const text = cachedOutputs
+      .map(
+        (o) =>
+          `${o.member_name || ""} (${o.member_code || ""}) | ${o.item_type === "medal" ? "مدال" : "بنر"}: ${
+            o.item_title || ""
+          } | تاریخ: ${o.achieved_date || ""}`
+      )
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("گزارش متنی کپی شد");
+    } catch (_) {
+      showToast("امکان کپی خودکار در این مرورگر نیست");
+    }
+  });
+
+  downloadCsvBtn.addEventListener("click", () => {
+    if (!cachedOutputs.length) {
+      showToast("خروجی‌ای برای دانلود وجود ندارد");
+      return;
+    }
+    const header = ["نام", "کد", "نوع", "عنوان", "توضیحات", "تاریخ"];
+    const rows = cachedOutputs.map((o) => [
+      o.member_name || "",
+      o.member_code || "",
+      o.item_type === "medal" ? "مدال" : "بنر",
+      o.item_title || "",
+      o.output_note || "",
+      o.achieved_date || ""
+    ]);
+
+    const csvContent =
+      "\uFEFF" +
+      [header, ...rows]
+        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "team-zahra-outputs.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("فایل CSV دانلود شد");
+  });
 });
