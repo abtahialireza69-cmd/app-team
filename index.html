@@ -36,7 +36,7 @@
       </div>
     </section>
 
-    <!-- صفحه اصلی تیم زهرا (۳ دکمه بالا + ساختار درختی لول ۱ و لول ۲ در رأس زهرا) -->
+    <!-- صفحه اصلی تیم زهرا -->
     <section id="view-team" class="view" aria-label="تیم زهرا">
       <header class="app-bar">
         <button class="icon-back-btn" id="back-to-entry-btn" type="button" aria-label="بازگشت">
@@ -49,7 +49,6 @@
       </header>
 
       <main class="view-body">
-        <!-- ۳ دکمه اصلی بالا -->
         <div class="top-actions-row">
           <button class="top-action-btn" id="btn-open-add-member" type="button">
             <span>افزودن اعضا</span>
@@ -62,7 +61,6 @@
           </button>
         </div>
 
-        <!-- جستجو در اعضای تیم -->
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
@@ -71,7 +69,6 @@
           <input type="search" id="member-search-input" placeholder="جستجو در اعضای تیم (نام، کد، بالاسری...)" autocomplete="off" />
         </div>
 
-        <!-- لیست سلسله‌مراتبی / درختی اعضا -->
         <div id="team-hierarchy-list" class="hierarchy-list"></div>
       </main>
     </section>
@@ -100,7 +97,7 @@
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
-                <span>انتخاب عکس</span>
+                <span>انتخاب و کراپ عکس</span>
               </div>
             </label>
             <input type="file" id="member-avatar-input" accept="image/*" class="hidden" />
@@ -149,7 +146,6 @@
             ثبت عضو در تیم
           </button>
 
-          <!-- دکمه حذف فقط در حالت ویرایش و در انتهای کادر ویرایش -->
           <div id="edit-delete-zone" class="edit-delete-zone hidden">
             <button type="button" id="form-delete-member-btn" class="btn-danger-full">
               حذف این عضو از تیم
@@ -159,7 +155,7 @@
       </main>
     </section>
 
-    <!-- صفحه افزودن بنر / مدال -->
+    <!-- صفحه افزودن بنر (فقط تعریف بنر) -->
     <section id="view-add-banner" class="view" aria-label="افزودن بنر">
       <header class="app-bar">
         <button class="icon-back-btn" id="banner-back-btn" type="button" aria-label="بازگشت">
@@ -174,46 +170,33 @@
       <main class="view-body">
         <form id="banner-form" class="clean-form" novalidate>
           <div class="field-group">
-            <label for="banner-type">نوع مورد</label>
-            <select id="banner-type" name="item_type">
-              <option value="banner">بنر</option>
-              <option value="medal">مدال</option>
-            </select>
+            <label for="banner-title">عنوان بنر <span class="req">*</span></label>
+            <input type="text" id="banner-title" name="title" placeholder="مثلاً بنر قهرمان فروش آذر" required />
           </div>
 
           <div class="field-group">
-            <label for="banner-title">عنوان بنر / مدال <span class="req">*</span></label>
-            <input type="text" id="banner-title" name="title" placeholder="مثلاً بنر عملکرد برتر ماه" required />
-          </div>
-
-          <div class="field-group">
-            <label for="banner-date">تاریخ</label>
+            <label for="banner-date">تاریخ بنر</label>
             <input type="date" id="banner-date" name="banner_date" dir="ltr" />
           </div>
 
           <div class="field-group">
-            <label for="banner-desc">توضیحات / خروجی</label>
-            <textarea id="banner-desc" name="description" rows="2" placeholder="توضیح کوتاه یا نتیجه ثبت‌شده..."></textarea>
-          </div>
-
-          <div class="field-group">
-            <label>انتخاب اعضای دریافت‌کننده (در پروفایلشان ثبت می‌شود)</label>
-            <div id="banner-members-checklist" class="checklist-box"></div>
+            <label for="banner-desc">توضیحات بنر</label>
+            <textarea id="banner-desc" name="description" rows="2" placeholder="توضیح کوتاه درباره بنر..."></textarea>
           </div>
 
           <button type="submit" id="banner-submit-btn" class="primary-submit-btn">
-            ثبت بنر و اعمال به پروفایل‌ها
+            ثبت بنر
           </button>
         </form>
 
         <div class="recent-banners-wrap">
-          <div class="section-subtitle">بنرها و مدال‌های ثبت‌شده</div>
+          <div class="section-subtitle">بنرهای تعریف‌شده</div>
           <div id="banners-list" class="banners-list"></div>
         </div>
       </main>
     </section>
 
-    <!-- صفحه خروجی‌ها -->
+    <!-- صفحه خروجی‌ها (به تفکیک گروه‌های تیم) -->
     <section id="view-outputs" class="view" aria-label="خروجی‌ها">
       <header class="app-bar">
         <button class="icon-back-btn" id="outputs-back-btn" type="button" aria-label="بازگشت">
@@ -227,14 +210,36 @@
 
       <main class="view-body">
         <div class="outputs-toolbar">
-          <button type="button" id="copy-outputs-btn" class="btn-secondary-sm">کپی گزارش متنی</button>
+          <button type="button" id="copy-outputs-btn" class="btn-secondary-sm">کپی گزارش گروه‌ها</button>
           <button type="button" id="download-csv-btn" class="btn-secondary-sm">دانلود فایل CSV</button>
         </div>
         <div id="outputs-list" class="outputs-list"></div>
       </main>
     </section>
 
-    <!-- پروفایل عضو (با دکمه ویرایش و تاریخچه مدال‌ها و بنرها همراه با تاریخ) -->
+    <!-- مودال کراپ و فشرده‌سازی عکس -->
+    <div id="crop-modal" class="crop-backdrop hidden" role="dialog" aria-modal="true" aria-label="کراپ عکس">
+      <div class="crop-card">
+        <div class="crop-header">
+          <span>برش و تنظیم عکس</span>
+          <span id="crop-size-info" class="crop-size-badge">حجم بهینه</span>
+        </div>
+        <div class="crop-stage" id="crop-stage">
+          <img id="crop-image-el" src="" alt="تصویر برای برش" draggable="false" />
+          <div class="crop-frame-overlay"></div>
+        </div>
+        <div class="crop-controls">
+          <label for="crop-zoom-range">بزرگنمایی</label>
+          <input type="range" id="crop-zoom-range" min="1" max="3" step="0.02" value="1" />
+        </div>
+        <div class="crop-actions">
+          <button type="button" id="crop-cancel-btn" class="btn-secondary-sm">انصراف</button>
+          <button type="button" id="crop-apply-btn" class="primary-submit-btn" style="margin-top:0;padding:11px;">تایید و کاهش حجم</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- پروفایل عضو + اهدای لوح یا بنر + تاریخچه -->
     <div id="member-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
