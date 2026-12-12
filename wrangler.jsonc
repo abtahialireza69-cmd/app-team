@@ -1,0 +1,14 @@
+{
+  "name": "app-team",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "."
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "04d95d10-7000-4688-a780-8755de36ed72": "app-team-db",
+      "database_id": "PUT_YOUR_D1_DATABASE_ID_HERE"
+    }
+  ]
+}
